@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSnapshot } from 'valtio'
 
 import state from '../store'
@@ -11,19 +10,30 @@ const Tab = ( {tab, isFilterTab, isActiveTab, handleClick} ) => {
     ? {backgroundColor: snap.color, opacity: 0.5} 
     : {backgroundColor: 'transparent', opacity: 1}
 
+    const buttonStyles = {
+        border: 'none',
+        padding: 0,
+        margin: 0,
+        ...activeStyles,
+    }
+
   return (
-    <div
+    <button
+        type="button"
         key={tab.name}
         onClick={handleClick}
-        style={activeStyles}
+        style={buttonStyles}
+        aria-label={tab.label}
+        aria-pressed={isFilterTab ? Boolean(isActiveTab) : undefined}
+        aria-expanded={isFilterTab ? undefined : Boolean(isActiveTab)}
         className={`tab-btn ${isFilterTab ? 'rounded-full galssmorhism' : 'rounded-4'}`}
     >
         <img
             src={tab.icon}
-            alt={tab.name}
+            alt=""
             className={`${isFilterTab ? 'w-2/3 h-2/3' : 'w-/11/12 h-11/12 object-contain'}`}
         />
-    </div>
+    </button>
   )
 }
 

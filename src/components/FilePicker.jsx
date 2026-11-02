@@ -1,11 +1,8 @@
-import React from "react";
 import CustomButton from "./CustomButton";
-import { motion } from "framer-motion";
-import { slideAnimation } from "../config/motion";
 
 const FilePicker = ({ file, setFile, readFile }) => {
     return (
-        <motion.div className="filepicker-container" {...slideAnimation('left')}>
+        <>
             <div className="flex-1 flex flex-col">
                 <input
                     type="file"
@@ -35,7 +32,7 @@ const FilePicker = ({ file, setFile, readFile }) => {
                     customStyles="text-xs"
                 />
             </div>
-        </motion.div>
+        </>
     );
 };
 

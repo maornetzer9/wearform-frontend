@@ -1,13 +1,10 @@
-import React from 'react'
 import CustomButton from './CustomButton'
-import { motion } from 'framer-motion'
-import { slideAnimation } from '../config/motion'
 
-const AIPicker = ( {prompt, setPrompt, generatingImg, handleSubmit } ) => {
+const AIPicker = ( {prompt, setPrompt, generatingImg, errorMessage, handleSubmit } ) => {
 
 
   return (
-    <motion.div className='aipicker-container' {...slideAnimation('left')}>
+    <>
         <textarea 
             rows={5}
             value={prompt}
@@ -15,6 +12,9 @@ const AIPicker = ( {prompt, setPrompt, generatingImg, handleSubmit } ) => {
             onChange={(e) => setPrompt(e.target.value)}
             className='aipicker-textarea'
         />
+        {errorMessage ? (
+            <p className='text-xs text-gray-500'>{errorMessage}</p>
+        ) : null}
         <div className='flex flex-wrap gap-3'>
             {generatingImg ? (
                 <CustomButton
@@ -28,20 +28,20 @@ const AIPicker = ( {prompt, setPrompt, generatingImg, handleSubmit } ) => {
                     <CustomButton 
                         type='outline'
                         title='AI Logo'
-                        className='text-xs'
+                        customStyles='text-xs'
                         handleClick={() => handleSubmit('logo')}
                     />
                     <CustomButton 
                         type='filled'
                         title='AI Full'
-                        className='text-xs'
+                        customStyles='text-xs'
                         handleClick={() => handleSubmit('full')}
                     />
                 </>
             ) }
 
         </div>
-    </motion.div>
+    </>
   )
 }
 

@@ -12,8 +12,16 @@ export const downloadCanvasToImage = () => {
 
 export const reader = (file) =>
   new Promise((resolve, reject) => {
+    if (!(file instanceof Blob)) {
+      reject(new Error("Please select an image file."));
+      return;
+    }
+
     const fileReader = new FileReader();
     fileReader.onload = () => resolve(fileReader.result);
+    fileReader.onerror = () => {
+      reject(fileReader.error ?? new Error("Could not read the selected file."));
+    };
     fileReader.readAsDataURL(file);
   });
 
