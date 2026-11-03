@@ -68,7 +68,9 @@ const Customizer = () => {
     const editorRef = useRef(null);
     const panelVisibleRef = useRef(false);
     const leaveAfterPanelRef = useRef(false);
-    const backendUrl = import.meta.env.DEV ? config.development.backendUrl : ''
+    const backendUrl = import.meta.env.DEV
+        ? config.development.backendUrl
+        : config.production.backendUrl
 
     const handleEditorTab = (tabName) => {
         setActiveEditorTab((currentTab) => (currentTab === tabName ? "" : tabName));
@@ -162,7 +164,7 @@ const Customizer = () => {
         {
             const method = 'POST'
             const headers = {"Content-Type":'application/json'};
-            const body = JSON.stringify({ prompt });
+            const body = JSON.stringify({ prompt, mode: type });
 
             const response = await fetch(backendUrl , { method, headers, body });
             const responseResult = await response.json().catch(() => ({}));
@@ -182,7 +184,8 @@ const Customizer = () => {
                 return;
             }
 
-            handleDecals(type, `data:image/png;base64,${responseResult.image}`);
+            const mediaType = responseResult.mediaType === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+            handleDecals(type, `data:${mediaType};base64,${responseResult.image}`);
             setActiveEditorTab("");
         }
         catch

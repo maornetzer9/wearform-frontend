@@ -14,7 +14,7 @@ Pick a color, upload a logo or a full print, and preview it on the shirt as you 
 
 **API:** [AI Customize T-Shirts Backend](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend)
 
-The live site is built from this repository. Customization runs on its own, and the production build does not call an image API.
+The live site is built from this repository. Customization runs on its own. A production build posts AI prompts to the existing API.
 
 <p align="center">
   <img src="docs/assets/intro.png" alt="Intro screen with the shirt and the continue button" width="100%">
@@ -61,7 +61,7 @@ The interface is one screen. `Home` is the intro. `Customizer` is the editor. Bo
 
 Editor tabs share one active panel. Opening another tab waits for the current panel to leave. A click outside the tabs, Escape, Go Back, and a successful upload close the panel. Go Back waits for that exit before returning to the intro. Color, uploaded images, and visibility are left as they are.
 
-In development, the AI actions post the prompt to `http://localhost:8080/api/v1/dalle`. A production build has no API address, shows “Image generation is unavailable right now.”, and does not make that request.
+In development, the AI actions post the prompt to `http://localhost:8080/api/v1/images/generate`. A production build posts to `https://ai-customize-t-shirts-backend.onrender.com/api/v1/images/generate`. The panel shows “Image generation is unavailable right now.” when that API is not configured.
 
 ## Project Structure
 
@@ -103,13 +103,13 @@ Open [http://localhost:5173](http://localhost:5173).
 
 The frontend does not need environment variables. Customization works when the API is stopped.
 
-To exercise the local AI request, clone and start [the API](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend). A valid prompt then receives `503` with `image_generation_unavailable`. The panel reports that generation is unavailable.
+To exercise the local AI request, clone and start [the API](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend). Without the Cloudflare variables, a valid prompt receives `503` with `image_generation_unavailable`. The panel reports that generation is unavailable.
 
 ## Image Generation
 
-Image generation does not run in this release.
+AI Logo and AI Full post the prompt to the existing API. AI Logo asks for a transparent PNG. AI Full keeps the generated artwork. The browser never receives Cloudflare credentials.
 
-The AI panel, prompt field, and AI Logo / AI Full actions are still there. Development can reach the local API, and that API always declines generation after it validates the prompt. Production builds do not contact the API. No image provider is configured, and the OpenAI package is not part of the API.
+Until those variables are set, the API declines generation after it validates the prompt. The published site uses this path only after the API host has those variables.
 
 A push to `main` publishes a new build automatically.
 
