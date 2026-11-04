@@ -6,27 +6,23 @@ import config from '../config/config';
 import state from '../store'
 
 import { reader } from '../config/helpers';
+import {
+    createUploadSequence,
+    decalAfterUpload,
+    imageFileError,
+    loadUploadImage,
+    selectedUploadFile,
+    uploadMessages,
+} from '../config/imageUpload';
 import { closeEditorPanel, editorPanelKey, selectEditorTab } from '../config/editorPanel';
 import { createGenerationFlight } from '../config/generationFlight';
 import { readGenerationPrompt } from '../config/prompt';
-import { EditorTabs, FilterTabs, DecalTypes } from '../config/constants'
+import { EditorTabs, FilterTabs } from '../config/constants'
 import { isApparelControlSelected, toggleApparelDecal } from '../config/shirtEditing'
 import { editorPanelAnimation, fadeAnimation, slideAnimation } from '../config/motion'
 import { AIPicker, FilePicker, CustomButton, Tab } from '../components'
 
 const ColorPicker = lazy(() => import('../components/ColorPicker'))
-
-const loadImageSource = (source) => new Promise((resolve, reject) => {
-    if (typeof source !== 'string') {
-        reject(new Error('Could not read the selected file.'))
-        return
-    }
-
-    const image = new Image()
-    image.onload = () => resolve(source)
-    image.onerror = () => reject(new Error('Could not read the selected file.'))
-    image.src = source
-})
 
 const editorPanelClassName = {
     colorpicker: 'absolute left-full ml-3 origin-left',
@@ -77,7 +73,8 @@ const Customizer = () => {
 
     const snap = useSnapshot(state)
 
-    const [ file, setFile ] = useState('')
+    const [ file, setFile ] = useState(null)
+    const [ uploadError, setUploadError ] = useState('')
     const [ prompt, setPrompt ] = useState('')
     const [ generatingImg, setGeneratingImg ] = useState(false)
     const [ generatingMode, setGeneratingMode ] = useState('')
@@ -88,6 +85,7 @@ const Customizer = () => {
     const panelVisibleRef = useRef(false);
     const leaveAfterPanelRef = useRef(false);
     const flightRef = useRef(createGenerationFlight());
+    const uploadSequenceRef = useRef(createUploadSequence());
     const mountedRef = useRef(true);
     const backendUrl = import.meta.env.DEV
         ? config.development.backendUrl
@@ -177,7 +175,8 @@ const Customizer = () => {
                 return (
                     <FilePicker
                         file={file}
-                        setFile={setFile}
+                        error={uploadError}
+                        onFileChange={onFileChange}
                         readFile={readFile}
                     />
                 )
@@ -261,12 +260,26 @@ const Customizer = () => {
     }
 
     const handleDecals = (type, result) => {
-        const decalType = DecalTypes[type];
-        if (!decalType) return
+        const next = decalAfterUpload({
+            color: state.color,
+            isLogoTexture: state.isLogoTexture,
+            isFullTexture: state.isFullTexture,
+            logoDecal: state.logoDecal,
+            fullDecal: state.fullDecal,
+        }, type, result)
+        if (next === state) return
 
-        state[decalType.stateProperty] = result;
-        if (type === 'logo') state.isLogoTexture = true
-        if (type === 'full') state.isFullTexture = true
+        state.logoDecal = next.logoDecal
+        state.fullDecal = next.fullDecal
+        state.isLogoTexture = next.isLogoTexture
+        state.isFullTexture = next.isFullTexture
+    }
+
+    const onFileChange = (event) => {
+        const nextFile = selectedUploadFile(event.target.files)
+        event.target.value = ''
+        setFile(nextFile)
+        setUploadError('')
     }
 
 
@@ -277,22 +290,26 @@ const Customizer = () => {
     }
 
     const readFile = (type) => {
-        if (!(file instanceof Blob) || (file.type && !file.type.startsWith('image/'))) {
-            alert('Please select an image file.');
-            return;
+        const requestId = uploadSequenceRef.current.start()
+        const selected = file
+        const validationError = imageFileError(selected)
+        if (validationError) {
+            setUploadError(validationError)
+            return
         }
 
-        reader(file)
-        .then((result) => loadImageSource(result))
+        setUploadError('')
+        reader(selected)
+        .then((result) => loadUploadImage(result))
         .then((result) => {
-            if (!mountedRef.current) return
+            if (!mountedRef.current || !uploadSequenceRef.current.isCurrent(requestId)) return
             if (flightRef.current.abandon(type)) stopGenerationUi()
             handleDecals(type, result);
             closeEditorTab()
         })
         .catch(() => {
-            if (!mountedRef.current) return
-            alert('Could not read the selected file.');
+            if (!mountedRef.current || !uploadSequenceRef.current.isCurrent(requestId)) return
+            setUploadError(uploadMessages.unreadable)
         })
     }
 

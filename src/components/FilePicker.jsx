@@ -1,21 +1,26 @@
 import CustomButton from "./CustomButton";
+import { uploadFileLabel } from "../config/imageUpload";
 
-const FilePicker = ({ file, setFile, readFile }) => {
+const FilePicker = ({ file, error, onFileChange, readFile }) => {
     return (
         <>
             <div className="flex-1 flex flex-col">
-                <input
-                    type="file"
-                    id="file-upload"
-                    accept="image/*"
-                    onChange={(e) => setFile(e.target.files[0])}
-                />
-                <label htmlFor="file-upload" className="filepicker-label">
+                <label className="filepicker-label" htmlFor="file-upload">
                     Upload File
+                    <input
+                        type="file"
+                        id="file-upload"
+                        className="filepicker-input"
+                        accept="image/png,image/jpeg,image/webp,image/*"
+                        onChange={onFileChange}
+                    />
                 </label>
 
                 <p className="m-2 text-gray-500 text-xs truncate">
-                    {file === "" ? "No file selected" : file.name}
+                    {uploadFileLabel(file)}
+                </p>
+                <p className="filepicker-error text-xs text-red-700" role={error ? "alert" : undefined}>
+                    {error || ''}
                 </p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
