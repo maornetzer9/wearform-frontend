@@ -1,7 +1,7 @@
 export const defaultShirtEditing = {
     color: '#EFBD48',
     isLogoTexture: true,
-    isFullTexture: false,
+    isFullTexture: true,
 }
 
 export function isApparelControlSelected(tabName, selection) {
