@@ -1,98 +1,110 @@
-# 3D T-Shirt Customizer
+<p align="center">
+  <img src="public/favicon.svg" alt="WEARFORM mark" width="64" height="64">
+</p>
 
-**Design a shirt in the browser, on a real-time 3D model.**
+<h1 align="center">WEARFORM</h1>
 
-Pick a color, upload a logo or a full print, and preview it on the shirt as you work. The customizer runs in the browser. The AI panel stays in the interface for a later provider, and image generation is not connected.
+<p align="center">
+  <strong>Imagine It. Wear It.</strong><br>
+  AI-Powered 3D Apparel Studio
+</p>
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat-square)](https://ai-customize-t-shirts-frontend.onrender.com/)
+A 3D apparel studio for designing a shirt in the browser. The intro opens on the garment in a lit studio. Start Designing keeps that same shirt mounted and updates its color, chest logo, and full print while you work.
+
 ![React](https://img.shields.io/badge/React-18-149ECA?style=flat-square)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square)
 ![Three.js](https://img.shields.io/badge/Three.js-r164-000000?style=flat-square)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3-38BDF8?style=flat-square)
 
-**Live site:** [ai-customize-t-shirts-frontend.onrender.com](https://ai-customize-t-shirts-frontend.onrender.com/)
-
-**API:** [AI Customize T-Shirts Backend](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend)
-
-The live site is built from this repository. Customization runs on its own. A production build posts AI prompts to the existing API.
+[Live Demo](https://wearform-studio.onrender.com/) · [API](https://ai-customize-t-shirts-backend.onrender.com/)
 
 <p align="center">
-  <img src="docs/assets/intro.png" alt="Intro screen with the shirt and the continue button" width="100%">
+  <img src="docs/assets/intro.jpg" alt="WEARFORM homepage with the gold shirt and the Start Designing button" width="100%">
 </p>
 
-## Overview
-
-The app opens on an intro screen, then moves into a 3D editor. A baked shirt model is rendered with React Three Fiber. Color, a chest logo, and a full-shirt print are stored in a small Valtio state object and applied to the material while the model stays mounted.
-
-The optional API is a separate repository. It is not required to use the customizer.
+`public/og.jpg` is the 1200×630 social preview. `public/favicon.svg` is the tab icon. `public/wearform-mark.png` is the default chest mark.
 
 ## Features
 
-- Intro screen and a 3D customizer with a pointer-driven camera
+- Intro and editor that share one mounted shirt
+- Coordinated entrance for the copy and the shirt, with an immediate presentation when reduced motion is requested
+- Pointer-driven camera after the opening frame
 - Color picker, with the shirt color easing to the selected value
+- WEARFORM sample mark on the chest, replaced by an upload or an AI logo
 - Image upload for a chest logo or a full print
-- Independent visibility toggles for the logo and the full print
-- Editor panels that open, switch, and close with a short animation
-- Reduced-motion support that keeps the panel change to a fade
-- AI Logo and AI Full controls kept in the interface for a future provider
+- Independent toggles for the logo and the full print
+- One editor panel at a time, including rapid open, close, and tab changes
+- AI Logo and AI Full, with one in-flight request, a loading state, and a cleared prompt after success
+- Rejection of a file that is not an image, before it can reach the shirt
+
+Color, image upload, and the sample mark work when the API is unavailable.
 
 ## Screenshots
 
-| Customizer | Color | Logo |
-| --- | --- | --- |
-| ![Main 3D customizer](docs/assets/customizer.png) | ![Color picker applied to the shirt](docs/assets/color.png) | ![Uploaded logo on the shirt](docs/assets/logo.png) |
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <strong>Color Customization</strong><br><br>
+      <img src="docs/assets/color.jpg" alt="WEARFORM editor with the color picker open on a blue shirt" width="100%">
+    </td>
+    <td align="center" valign="top" width="33%">
+      <strong>Image Upload</strong><br><br>
+      <img src="docs/assets/upload.jpg" alt="WEARFORM editor with an uploaded diamond on a green shirt and the upload panel open" width="100%">
+    </td>
+    <td align="center" valign="top" width="33%">
+      <strong>AI Generation</strong><br><br>
+      <img src="docs/assets/ai-generation.jpg" alt="WEARFORM editor with an AI-generated dragon emblem on a burgundy shirt and the AI panel open" width="100%">
+    </td>
+  </tr>
+</table>
 
-## Tech Stack
+The upload screenshot uses a local geometric sample. It is not an AI-generated design. The AI screenshot is the logo returned by one AI Logo request.
+
+## Tech stack
 
 | Area | Choice |
 | --- | --- |
-| UI | React 18, Tailwind CSS 3 |
+| Interface | React 18, Vite 6, Tailwind CSS 3 |
 | 3D | Three.js 0.164, React Three Fiber 8, Drei 9 |
 | Motion | Framer Motion 11, Maath |
 | State | Valtio |
-| Build | Vite 6 |
 | API | Express 4, in a separate repository |
+| Image generation | Cloudflare Workers AI, called only by the API |
 
 ## Architecture
 
-The interface is one screen. `Home` is the intro. `Customizer` is the editor. Both sit over a canvas that stays mounted, so leaving and returning does not rebuild the shirt.
-
-`src/store` holds the intro flag, the shirt color, the logo and full-print visibility, and the decal images. `Shirt` reads that state and updates the material in place. `CameraRig` eases the camera from the pointer. `BackDrop` draws the studio background.
-
-Editor tabs share one active panel. Opening another tab waits for the current panel to leave. A click outside the tabs, Escape, Go Back, and a successful upload close the panel. Go Back waits for that exit before returning to the intro. Color, uploaded images, and visibility are left as they are.
-
-In development, the AI actions post the prompt to `http://localhost:8080/api/v1/images/generate`. A production build posts to `https://ai-customize-t-shirts-backend.onrender.com/api/v1/images/generate`. The panel shows “Image generation is unavailable right now.” when that API is not configured.
-
-## Project Structure
-
 ```text
-├── public
-│   ├── shirt_baked.glb
-│   ├── threejs.png
-│   └── vite.svg
-├── src
-│   ├── assets
-│   ├── canvas
-│   ├── components
-│   ├── config
-│   ├── pages
-│   └── store
-├── docs
-│   └── assets
-├── index.html
-└── package.json
+src/pages        Intro and editor
+src/canvas       Shirt, camera, studio shadow, and shader warmup
+src/components   Color, upload, AI, and editor controls
+src/store        Intro flag, color, decal visibility, and decal images
+public           Shirt model, sample mark, favicon, and social preview
 ```
 
-## Available Scripts
+`Home`, the editor, and the canvas are mounted together. Leaving the editor does not rebuild the shirt. Editor tabs share one panel. Opening another tab waits for the current panel to leave. A click outside the tabs, Escape, Go Back, and a successful upload close the panel. Go Back waits for that exit before returning to the intro.
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create the production build in `dist` |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run ESLint with zero warnings allowed |
+## AI workflow
 
-## Local Development
+Both actions post JSON to `/api/v1/images/generate`.
+
+| Action | `mode` | Artwork on the shirt |
+| --- | --- | --- |
+| AI Logo | `logo` | PNG on the chest, after the API removes the background |
+| AI Full | `full` | JPEG across the shirt, with no background removal |
+
+```json
+{ "prompt": "a small red star", "mode": "logo" }
+```
+
+The prompt must contain 1 to 1,000 characters after trimming. The field stays locked while a request is running. Success clears the prompt and closes the panel. Failure keeps the prompt and leaves the current prints in place. A second click, Enter, or a tab change does not send another request. The browser does not retry.
+
+In development the post goes to `http://localhost:8080/api/v1/images/generate`. A production build posts to `https://ai-customize-t-shirts-backend.onrender.com/api/v1/images/generate`.
+
+The browser never calls Cloudflare. Logo mode receives a transparent PNG from the API. Full mode receives the generated JPEG unchanged.
+
+## Local development
+
+Requirements: Node.js 18 or newer, and npm.
 
 ```bash
 npm install
@@ -101,44 +113,52 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173).
 
-The frontend does not need environment variables. Customization works when the API is stopped.
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Create the production build in `dist` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run ESLint with zero warnings allowed |
 
-To exercise the local AI request, clone and start [the API](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend). Without the Cloudflare variables, a valid prompt receives `503` with `image_generation_unavailable`. The panel reports that generation is unavailable.
+The studio does not read environment variables. To try AI locally, clone and start the [WEARFORM API](https://github.com/maornetzer9/wearform-backend). Until its Cloudflare settings are present, a valid prompt receives `503` and `image_generation_unavailable`. The panel says image generation is unavailable.
 
-## Image Generation
+The API variable names are `PORT`, `ORIGIN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_BACKGROUND_WORKER_URL`, and `CLOUDFLARE_BACKGROUND_WORKER_TOKEN`. Values stay in that repository’s untracked `.env`.
 
-AI Logo and AI Full post the prompt to the existing API. AI Logo asks for a transparent PNG. AI Full keeps the generated artwork. The browser never receives Cloudflare credentials.
+## Testing
 
-Until those variables are set, the API declines generation after it validates the prompt. The published site uses this path only after the API host has those variables.
+```bash
+node --test src/config/*.test.js src/canvas/*.test.js
+npm run lint
+npm run build
+```
 
-A push to `main` publishes a new build automatically.
+`npm run lint` allows zero warnings. `npm run build` writes the static site to `dist/`. `dist/` is not tracked.
 
 ## Deployment
 
-This repository is the frontend:
-
-[github.com/maornetzer9/AI-Customize-T-Shirts-Frontend](https://github.com/maornetzer9/AI-Customize-T-Shirts-Frontend)
-
-The published site is [ai-customize-t-shirts-frontend.onrender.com](https://ai-customize-t-shirts-frontend.onrender.com/). Its current files were produced by a build on the host. The committed `dist` directory from earlier revisions is not the source of that site, so `dist` is no longer tracked.
+This repository is a Render static site.
 
 | Setting | Value |
 | --- | --- |
-| Install | `npm install` |
-| Build | `npm run build` |
+| Install and build | `npm install; npm run build` |
 | Publish directory | `dist` |
 
-The API is [AI-Customize-T-Shirts-Backend](https://github.com/maornetzer9/AI-Customize-T-Shirts-Backend), published at [ai-customize-t-shirts-backend.onrender.com](https://ai-customize-t-shirts-backend.onrender.com/). Its health check returns `{"message":"Server is running"}`. The customizer remains usable when that service is unavailable.
+The live studio is [wearform-studio.onrender.com](https://wearform-studio.onrender.com/). The previous studio remains at [ai-customize-t-shirts-frontend.onrender.com](https://ai-customize-t-shirts-frontend.onrender.com/) as a rollback. The live API is [ai-customize-t-shirts-backend.onrender.com](https://ai-customize-t-shirts-backend.onrender.com/). Its Render service is named `wearform-api`; renaming it kept the existing public address. `wearform.onrender.com` belongs to another service and is not this studio. A push to `main` deploys the API automatically. The editor remains usable when the API is unavailable.
 
-A push to `main` deploys automatically. The host runs `npm install; npm run build` and publishes `dist`. The service name and public URL stay as they are.
+| | Repository |
+| --- | --- |
+| This studio | [wearform-frontend](https://github.com/maornetzer9/wearform-frontend) |
+| WEARFORM API | [wearform-backend](https://github.com/maornetzer9/wearform-backend) |
 
-## Technical Highlights
+## Security
 
-- The shirt stays mounted while its color changes, so an uploaded print is not dropped
-- One editor panel is open at a time, and its exit finishes before the next panel or the intro appears
-- Panel motion is a 250ms fade, slide, and scale, or a 200ms fade when reduced motion is requested
-- The production bundle contains no image-API host
-- The API validates prompt length, limits JSON bodies to 100 KB, and rate-limits POST requests
+- The client bundle does not contain Cloudflare credentials.
+- This repository does not read environment variables.
+- Prompts are trimmed and limited to 1,000 characters before they are sent.
+- One generation can be in flight. A newer edit of the same decal drops the older response.
+- A non-image file is rejected before it is applied to the shirt.
+- The API rate-limits posts, allows two generations at a time, and does not return provider secrets.
 
 ## License
 
-All rights reserved.
+All rights reserved. No public license has been granted.

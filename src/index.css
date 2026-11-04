@@ -1,12 +1,18 @@
-@import url("https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,200;0,600;1,900&display=swap");
-@import url("https://rsms.me/inter/inter.css");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial");
+  size-adjust: 107.64%;
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+}
+
 html {
-  font-family: "Inter", sans-serif;
+  font-family: "Inter", "Inter Fallback", sans-serif;
 }
 
 @supports (font-variation-settings: normal) {
@@ -20,15 +26,59 @@ html {
 }
 
 .home {
-  @apply w-fit xl:h-full flex xl:justify-between justify-start items-start flex-col xl:py-8 xl:px-36 sm:p-8 p-6 max-xl:gap-7 absolute z-10;
+  @apply w-fit max-w-full xl:h-full flex xl:justify-between justify-start items-start flex-col xl:py-8 xl:px-36 sm:p-8 p-6 max-xl:gap-5 absolute z-10;
 }
 
 .home-content {
-  @apply flex-1 xl:justify-center justify-start flex flex-col gap-10;
+  @apply flex-1 xl:justify-center justify-start flex flex-col gap-5;
 }
 
-.head-text {
-  @apply xl:text-[10rem] text-[6rem] xl:leading-[11rem] leading-[7rem] font-black text-black;
+.brand-kicker {
+  @apply m-0 text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-neutral-500;
+}
+
+.brand-wordmark {
+  @apply m-0 font-semibold leading-[0.9] tracking-[-0.045em] text-neutral-950;
+  font-size: clamp(3.1rem, 8.5vw, 6.25rem);
+  /* Inter's W slants inward by about 0.08em at mid-cap. Half of that hangs the stroke onto the copy. */
+  margin-left: -0.04em;
+}
+
+.brand-wordmark span {
+  font-weight: 450;
+}
+
+.brand-copy {
+  @apply flex flex-col items-start gap-4;
+}
+
+.brand-tagline {
+  @apply m-0 text-lg font-medium tracking-wide text-neutral-800 sm:text-xl;
+}
+
+.brand-description {
+  @apply m-0 text-base font-normal leading-7 text-neutral-600;
+  max-width: min(26rem, calc(100vw - 3rem));
+}
+
+@media (min-width: 600px) and (max-width: 1260px) {
+  .brand-description {
+    max-width: min(20rem, 38vw);
+  }
+}
+
+.brand-description strong {
+  @apply font-semibold text-neutral-800;
+}
+
+.brand-cta {
+  @apply mt-2 min-h-12;
+}
+
+.color-picker-fallback {
+  width: 170px;
+  height: 306px;
+  border-radius: 4px;
 }
 
 .editortabs-container {
@@ -45,6 +95,42 @@ html {
 
 .aipicker-textarea {
   @apply w-full bg-transparent text-sm border border-gray-300 p-2 outline-none flex-1;
+}
+
+.ai-picker-status {
+  min-height: 1rem;
+  margin: 0;
+}
+
+.ai-generate-button {
+  min-height: 1.75rem;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  white-space: nowrap;
+}
+
+.ai-spinner {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  flex: none;
+  animation: ai-spinner-spin 0.7s linear infinite;
+}
+
+@keyframes ai-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.55;
+  }
 }
 
 .filepicker-container {

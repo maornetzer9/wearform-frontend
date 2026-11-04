@@ -1,18 +1,21 @@
 import { easing } from 'maath'
 import { useSnapshot } from 'valtio'
-import { useFrame } from '@react-three/fiber'
-import { Decal, useGLTF, useTexture } from '@react-three/drei'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { Decal, useTexture } from '@react-three/drei'
 
-import state from '../store'
+import state, { blankDecal } from '../store'
 
 
 const Shirt = () => {
 
     const snap = useSnapshot(state);
-    const { nodes, materials }= useGLTF('/shirt_baked.glb')
+    const { nodes, materials } = useLoader(GLTFLoader, '/shirt_baked.glb')
 
     const logoTexture = useTexture(snap.logoDecal);
     const fullTexture = useTexture(snap.fullDecal);
+    const hasLogoDecal = snap.isLogoTexture && snap.logoDecal !== blankDecal;
+    const hasFullDecal = snap.isFullTexture && snap.fullDecal !== blankDecal;
 
     useFrame((state, delta) => easing.dampC(materials.lambert1.color, snap.color, 0.25, delta))
 
@@ -25,7 +28,7 @@ const Shirt = () => {
             material-roughness={1}
             dispose={null}
         >
-            {snap.isFullTexture && (
+            {hasFullDecal && (
                 <Decal 
                     position={[0,0,0]}
                     rotation={[0,0,0]}
@@ -35,7 +38,7 @@ const Shirt = () => {
                      depthWrite={true}
                 />
             )}
-            {snap.isLogoTexture && (
+            {hasLogoDecal && (
                 <Decal 
                     position={[0,0.04,0.15]}
                     rotation={[0,0,0]}

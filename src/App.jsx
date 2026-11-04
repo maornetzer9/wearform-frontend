@@ -5,7 +5,7 @@ import './index.css'
 
 function App() {
     return (
-        <main className="app transition-all ease-in">
+        <main className="app">
             <Home />
             <CanvasModel />
             <Customizer />

@@ -1,10 +1,26 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { useThree } from '@react-three/fiber'
 import { AccumulativeShadows, RandomizedLight } from '@react-three/drei'
 
 
 const BackDrop = () => {
 
     const shadows = useRef();
+    const gl = useThree((state) => state.gl)
+    const scene = useThree((state) => state.scene)
+    const camera = useThree((state) => state.camera)
+    const started = useRef(false)
+
+    useLayoutEffect(() => {
+        if (started.current || !scene.environment || !gl.warmShaders) return
+        started.current = true
+        gl.warmShaders(scene, camera).then(() => {
+            shadows.current?.reset()
+            gl.finishShaderWarmup()
+        }).catch(() => {
+            gl.finishShaderWarmup()
+        })
+    }, [camera, gl, scene])
 
   return (
     <AccumulativeShadows

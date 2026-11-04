@@ -37,31 +37,40 @@ export const fadeAnimation = {
   },
 };
 
-export const headTextAnimation = {
-  initial: { x: 100, opacity: 0 },
-  animate: { x: 0, opacity: 1 },
-  transition: {
-    type: "spring",
-    damping: 5,
-    stiffness: 40,
-    restDelta: 0.001,
-    duration: 0.3,
-  },
-};
+export const introEase = [0.22, 1, 0.36, 1]
+export const introStagger = 0.08
+export const introDelay = 0.05
+export const introStepDuration = 0.45
+export const introTravel = 10
+export const introSequenceDuration = introDelay + introStagger * 4 + introStepDuration
 
-export const headContentAnimation = {
-  initial: { y: 100, opacity: 0 },
-  animate: { y: 0, opacity: 1 },
-  transition: {
-    type: "spring",
-    damping: 7,
-    stiffness: 30,
-    restDelta: 0.001,
-    duration: 0.6,
-    delay: 0.2,
-    delayChildren: 0.2,
+// The shirt uses the same ease and travel as the copy, across the whole sequence.
+export const introShirtTransition = {
+    delay: introDelay,
+    duration: introSequenceDuration - introDelay,
+    ease: introEase,
+}
+
+const introStepTransition = { duration: introStepDuration, ease: introEase }
+
+export const introSequence = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: introStagger, delayChildren: introDelay },
   },
-};
+}
+
+export const introGroup = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: introStagger },
+  },
+}
+
+export const introStep = {
+  hidden: { opacity: 0, y: introTravel },
+  show: { opacity: 1, y: 0, transition: introStepTransition },
+}
 
 const editorPanelTransition = { duration: 0.25, ease: [0.22, 1, 0.36, 1] };
 
@@ -70,10 +79,4 @@ export const editorPanelAnimation = {
   animate: { opacity: 1, x: 0, scale: 1 },
   exit: { opacity: 0, x: -12, scale: 0.96 },
   transition: editorPanelTransition,
-};
-
-export const headContainerAnimation = {
-  initial: { x: -100, opacity: 0, transition: { ...transition, delay: 0.5 } },
-  animate: { x: 0, opacity: 1, transition: { ...transition, delay: 0 } },
-  exit: { x: -100, opacity: 0, transition: { ...transition, delay: 0 } },
 };

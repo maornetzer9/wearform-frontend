@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, MotionConfig, useIsPresent, useReducedMotion } from 'framer-motion'
 import { useSnapshot } from 'valtio'
 
@@ -6,9 +6,26 @@ import config from '../config/config';
 import state from '../store'
 
 import { reader } from '../config/helpers';
+import { closeEditorPanel, editorPanelKey, selectEditorTab } from '../config/editorPanel';
+import { createGenerationFlight } from '../config/generationFlight';
+import { readGenerationPrompt } from '../config/prompt';
 import { EditorTabs, FilterTabs, DecalTypes } from '../config/constants'
 import { editorPanelAnimation, fadeAnimation, slideAnimation } from '../config/motion'
-import { AIPicker, ColorPicker, FilePicker, CustomButton, Tab } from '../components'
+import { AIPicker, FilePicker, CustomButton, Tab } from '../components'
+
+const ColorPicker = lazy(() => import('../components/ColorPicker'))
+
+const loadImageSource = (source) => new Promise((resolve, reject) => {
+    if (typeof source !== 'string') {
+        reject(new Error('Could not read the selected file.'))
+        return
+    }
+
+    const image = new Image()
+    image.onload = () => resolve(source)
+    image.onerror = () => reject(new Error('Could not read the selected file.'))
+    image.src = source
+})
 
 const editorPanelClassName = {
     colorpicker: 'absolute left-full ml-3 origin-left',
@@ -62,35 +79,62 @@ const Customizer = () => {
     const [ file, setFile ] = useState('')
     const [ prompt, setPrompt ] = useState('')
     const [ generatingImg, setGeneratingImg ] = useState(false)
+    const [ generatingMode, setGeneratingMode ] = useState('')
     const [ aiError, setAiError ] = useState('')
-    const [ activeEditorTab, setActiveEditorTab ] = useState("")
+    const [ editorPanel, setEditorPanel ] = useState({ tab: '', version: 0 })
+    const activeEditorTab = editorPanel.tab
     const [ activeFilterTab, setActiveFilterTab ] = useState({logoShirt: true, stylishShirt: false});
     const editorRef = useRef(null);
     const panelVisibleRef = useRef(false);
     const leaveAfterPanelRef = useRef(false);
+    const flightRef = useRef(createGenerationFlight());
+    const mountedRef = useRef(true);
     const backendUrl = import.meta.env.DEV
         ? config.development.backendUrl
         : config.production.backendUrl
 
     const handleEditorTab = (tabName) => {
-        setActiveEditorTab((currentTab) => (currentTab === tabName ? "" : tabName));
+        setEditorPanel((current) => selectEditorTab(current, tabName))
+    }
+
+    const closeEditorTab = () => {
+        setEditorPanel((current) => closeEditorPanel(current))
     }
 
     useEffect(() => {
-        if (snap.intro) setActiveEditorTab("");
+        mountedRef.current = true
+        return () => {
+            mountedRef.current = false
+        }
+    }, []);
+
+    useEffect(() => {
+        if (snap.intro) setEditorPanel((current) => closeEditorPanel(current))
     }, [snap.intro]);
+
+    useEffect(() => {
+        const preloadColorPicker = () => {
+            import('../components/ColorPicker')
+        }
+        if (typeof window.requestIdleCallback === 'function') {
+            const idleId = window.requestIdleCallback(preloadColorPicker)
+            return () => window.cancelIdleCallback(idleId)
+        }
+        const timeoutId = window.setTimeout(preloadColorPicker, 400)
+        return () => window.clearTimeout(timeoutId)
+    }, []);
 
     useEffect(() => {
         if (!activeEditorTab) return undefined;
 
         const handlePointerDown = (event) => {
             if (editorRef.current?.contains(event.target)) return;
-            setActiveEditorTab("");
+            setEditorPanel((current) => closeEditorPanel(current));
         };
 
         const handleKeyDown = (event) => {
             if (event.key !== "Escape") return;
-            setActiveEditorTab("");
+            setEditorPanel((current) => closeEditorPanel(current));
         };
 
         document.addEventListener("pointerdown", handlePointerDown);
@@ -114,7 +158,7 @@ const Customizer = () => {
     const handleGoBack = () => {
         if (activeEditorTab || panelVisibleRef.current) {
             leaveAfterPanelRef.current = true
-            setActiveEditorTab("")
+            closeEditorTab()
             return
         }
 
@@ -124,7 +168,11 @@ const Customizer = () => {
     const renderEditorPanel = () => {
         switch (activeEditorTab) {
             case "colorpicker":
-                return <ColorPicker />
+                return (
+                    <Suspense fallback={<div className="color-picker-fallback glassmorphism" role="status" aria-live="polite" aria-label="Loading color picker" />}>
+                        <ColorPicker />
+                    </Suspense>
+                )
             case "filepicker":
                 return (
                     <FilePicker
@@ -138,7 +186,8 @@ const Customizer = () => {
                     <AIPicker
                         prompt={prompt}
                         setPrompt={setPrompt}
-                        generatingImg={generatingImg}
+                        generating={generatingImg}
+                        generatingMode={generatingMode}
                         errorMessage={aiError}
                         handleSubmit={handleSubmit}
                     />
@@ -148,65 +197,81 @@ const Customizer = () => {
         }
     }
 
-    const handleSubmit = async (type)=> {
-        if(!prompt.trim()) return alert('Please enter prompt');
+    const stopGenerationUi = () => {
+        if (!mountedRef.current) return
+        setGeneratingImg(false)
+        setGeneratingMode('')
+    }
 
-        setAiError('');
+    const handleSubmit = async (type) => {
+        const flight = flightRef.current
+        if (flight.active) return
+
+        const submittedPrompt = readGenerationPrompt(prompt)
+        if (!submittedPrompt || (type !== 'logo' && type !== 'full')) return
 
         if (!backendUrl) {
-            setAiError('Image generation is unavailable right now.');
-            return;
+            setAiError('Image generation is unavailable right now.')
+            return
         }
 
-        setGeneratingImg(true);
+        const requestId = flight.begin(type)
+        if (!requestId) return
 
-        try
-        {
-            const method = 'POST'
-            const headers = {"Content-Type":'application/json'};
-            const body = JSON.stringify({ prompt, mode: type });
+        setGeneratingMode(type)
+        setGeneratingImg(true)
+        setAiError('')
 
-            const response = await fetch(backendUrl , { method, headers, body });
-            const responseResult = await response.json().catch(() => ({}));
+        try {
+            const response = await fetch(backendUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: submittedPrompt, mode: type }),
+            })
+            const responseResult = await response.json().catch(() => ({}))
 
-            if (response.status === 503) {
-                setAiError('Image generation is unavailable right now.');
-                return;
+            if (!flight.matches(requestId)) return
+
+            const failureMessage = response.status === 503
+                ? 'Image generation is unavailable right now.'
+                : response.status === 429
+                    ? 'Too many requests. Please wait and try again.'
+                    : (!response.ok || !responseResult.image)
+                        ? 'Image generation failed. Please try again.'
+                        : ''
+
+            if (failureMessage) {
+                if (mountedRef.current) setAiError(failureMessage)
+                return
             }
 
-            if (response.status === 429) {
-                setAiError('Too many requests. Please wait and try again.');
-                return;
+            const mediaType = responseResult.mediaType === 'image/jpeg' ? 'image/jpeg' : 'image/png'
+            handleDecals(type, `data:${mediaType};base64,${responseResult.image}`)
+            if (!mountedRef.current) return
+            setPrompt('')
+            setAiError('')
+            closeEditorTab()
+        } catch {
+            if (flight.matches(requestId) && mountedRef.current) {
+                setAiError('Image generation failed. Please try again.')
             }
-
-            if (!response.ok || !responseResult.image) {
-                setAiError('Image generation failed. Please try again.');
-                return;
-            }
-
-            const mediaType = responseResult.mediaType === 'image/jpeg' ? 'image/jpeg' : 'image/png';
-            handleDecals(type, `data:${mediaType};base64,${responseResult.image}`);
-            setActiveEditorTab("");
-        }
-        catch
-        {
-            console.error('Image request failed');
-            setAiError('Image generation failed. Please try again.');
-        }
-        finally
-        {
-            setGeneratingImg(false);
+        } finally {
+            if (flight.finish(requestId)) stopGenerationUi()
         }
     }
 
     const handleDecals = (type, result) => {
         const decalType = DecalTypes[type];
+        if (!decalType) return
 
         state[decalType.stateProperty] = result;
-        if(!activeFilterTab[decalType.filterTab])
-        {
-            handleActiveFilterTab(decalType.filterTab)
-        }
+        if (type === 'logo') state.isLogoTexture = true
+        if (type === 'full') state.isFullTexture = true
+
+        setActiveFilterTab((prevState) => ({
+            ...prevState,
+            [decalType.filterTab]: true,
+        }))
     }
 
 
@@ -232,17 +297,21 @@ const Customizer = () => {
     }
 
     const readFile = (type) => {
-        if (!(file instanceof Blob)) {
+        if (!(file instanceof Blob) || (file.type && !file.type.startsWith('image/'))) {
             alert('Please select an image file.');
             return;
         }
 
         reader(file)
+        .then((result) => loadImageSource(result))
         .then((result) => {
+            if (!mountedRef.current) return
+            if (flightRef.current.abandon(type)) stopGenerationUi()
             handleDecals(type, result);
-            setActiveEditorTab("")
+            closeEditorTab()
         })
         .catch(() => {
+            if (!mountedRef.current) return
             alert('Could not read the selected file.');
         })
     }
@@ -278,7 +347,7 @@ const Customizer = () => {
                                 >
                                     {activeEditorTab && (
                                         <EditorPanel
-                                            key={activeEditorTab}
+                                            key={editorPanelKey(editorPanel)}
                                             className={editorPanelClassName[activeEditorTab]}
                                             panelName={activeEditorTab}
                                             panelVisibleRef={panelVisibleRef}
