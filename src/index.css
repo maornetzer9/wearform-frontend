@@ -172,3 +172,71 @@ input[type="file"] {
 .sketch-picker > div:nth-child(3) {
   display: none !important;
 }
+
+.color-picker-lock {
+  position: relative;
+}
+
+.color-picker-lock:focus-visible {
+  outline: 2px solid rgba(23, 23, 23, 0.9);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.color-lock-tooltip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  bottom: calc(100% + 9px);
+  width: max-content;
+  max-width: min(13.75rem, calc(100vw - 6.25rem));
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.color-lock-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 1.15rem;
+  bottom: -5px;
+  border-width: 5px 5px 0;
+  border-style: solid;
+  border-color: #171717 transparent transparent;
+}
+
+.color-picker-lock:hover .color-lock-tooltip,
+.color-picker-lock:focus-within .color-lock-tooltip,
+.color-picker-lock.is-pinned .color-lock-tooltip {
+  opacity: 1;
+}
+
+@media (max-height: 640px) {
+  .color-lock-tooltip {
+    bottom: auto;
+    top: calc(100% + 9px);
+  }
+
+  .color-lock-tooltip::after {
+    bottom: auto;
+    top: -5px;
+    border-width: 0 5px 5px;
+    border-color: transparent transparent #171717;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .color-lock-tooltip {
+    transition: none;
+  }
+}

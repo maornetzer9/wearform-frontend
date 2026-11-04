@@ -10,6 +10,8 @@ export function isApparelControlSelected(tabName, selection) {
     return false
 }
 
+export const shirtColorLockMessage = "Logo colors can't be edited. Select the shirt to change its color."
+
 export function isShirtColorEditingEnabled(selection) {
     return selection.isFullTexture
 }

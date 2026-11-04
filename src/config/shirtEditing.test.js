@@ -6,6 +6,7 @@ import {
     isApparelControlSelected,
     isShirtColorEditingEnabled,
     shirtColorAfterEdit,
+    shirtColorLockMessage,
     toggleApparelDecal,
 } from './shirtEditing.js'
 
@@ -53,6 +54,15 @@ test('shirt color changes only while the shirt control is selected', () => {
     assert.equal(reselected.color, '#4A90E2')
     assert.equal(isShirtColorEditingEnabled(reselected), true)
     assert.equal(shirtColorAfterEdit(reselected, '#417505'), '#417505')
+})
+
+test('a locked shirt explains that its color cannot be edited', () => {
+    assert.equal(
+        shirtColorLockMessage,
+        "Logo colors can't be edited. Select the shirt to change its color.",
+    )
+    assert.equal(isShirtColorEditingEnabled(defaultShirtEditing), true)
+    assert.equal(isShirtColorEditingEnabled({ ...defaultShirtEditing, isFullTexture: false }), false)
 })
 
 test('logo toggles stay independent of shirt color editing', () => {
