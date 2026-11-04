@@ -10,6 +10,15 @@ export function isApparelControlSelected(tabName, selection) {
     return false
 }
 
+export function isShirtColorEditingEnabled(selection) {
+    return selection.isFullTexture
+}
+
+export function shirtColorAfterEdit(selection, nextColor) {
+    if (!isShirtColorEditingEnabled(selection)) return selection.color
+    return nextColor
+}
+
 export function toggleApparelDecal(selection, tabName) {
     if (tabName === 'logoShirt') {
         return {
