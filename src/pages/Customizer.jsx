@@ -10,6 +10,7 @@ import { closeEditorPanel, editorPanelKey, selectEditorTab } from '../config/edi
 import { createGenerationFlight } from '../config/generationFlight';
 import { readGenerationPrompt } from '../config/prompt';
 import { EditorTabs, FilterTabs, DecalTypes } from '../config/constants'
+import { isApparelControlSelected, toggleApparelDecal } from '../config/shirtEditing'
 import { editorPanelAnimation, fadeAnimation, slideAnimation } from '../config/motion'
 import { AIPicker, FilePicker, CustomButton, Tab } from '../components'
 
@@ -83,7 +84,6 @@ const Customizer = () => {
     const [ aiError, setAiError ] = useState('')
     const [ editorPanel, setEditorPanel ] = useState({ tab: '', version: 0 })
     const activeEditorTab = editorPanel.tab
-    const [ activeFilterTab, setActiveFilterTab ] = useState({logoShirt: true, stylishShirt: false});
     const editorRef = useRef(null);
     const panelVisibleRef = useRef(false);
     const leaveAfterPanelRef = useRef(false);
@@ -267,33 +267,13 @@ const Customizer = () => {
         state[decalType.stateProperty] = result;
         if (type === 'logo') state.isLogoTexture = true
         if (type === 'full') state.isFullTexture = true
-
-        setActiveFilterTab((prevState) => ({
-            ...prevState,
-            [decalType.filterTab]: true,
-        }))
     }
 
 
     const handleActiveFilterTab = (tabName) => {
-        switch(tabName)
-        {
-            case "logoShirt"    : state.isLogoTexture = !activeFilterTab[tabName];
-            break;
-            case "stylishShirt" : state.isFullTexture = !activeFilterTab[tabName];
-            break;
-            default: 
-            state.isLogoTexture = true; 
-            state.isFullTexture = false; 
-        }
-
-        //  after setting the state, activeFilterTab is updated
-        setActiveFilterTab((prevState) => {
-            return {
-                ...prevState,
-                [tabName]: !prevState[tabName]
-            }
-        })
+        const next = toggleApparelDecal(state, tabName)
+        state.isLogoTexture = next.isLogoTexture
+        state.isFullTexture = next.isFullTexture
     }
 
     const readFile = (type) => {
@@ -383,7 +363,7 @@ const Customizer = () => {
                                     key={tab.name}
                                     tab={tab}
                                     isFilterTab
-                                    isActiveTab={activeFilterTab[tab.name]}
+                                    isActiveTab={isApparelControlSelected(tab.name, snap)}
                                     handleClick={() => handleActiveFilterTab(tab.name)}
                                 />
                             ) 

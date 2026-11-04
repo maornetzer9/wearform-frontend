@@ -6,9 +6,9 @@ const Tab = ( {tab, isFilterTab, isActiveTab, handleClick} ) => {
 
     const snap = useSnapshot(state);
 
-    const activeStyles = isFilterTab && isActiveTab 
-    ? {backgroundColor: snap.color, opacity: 0.5} 
-    : {backgroundColor: 'transparent', opacity: 1}
+    const activeStyles = isFilterTab && isActiveTab
+    ? { backgroundColor: snap.color, opacity: 1, outline: `2px solid ${snap.color}`, outlineOffset: '2px' }
+    : { backgroundColor: 'transparent', opacity: 1 }
 
     const buttonStyles = {
         border: 'none',

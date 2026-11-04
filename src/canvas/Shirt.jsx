@@ -17,7 +17,7 @@ const Shirt = () => {
     const hasLogoDecal = snap.isLogoTexture && snap.logoDecal !== blankDecal;
     const hasFullDecal = snap.isFullTexture && snap.fullDecal !== blankDecal;
 
-    useFrame((state, delta) => easing.dampC(materials.lambert1.color, snap.color, 0.25, delta))
+    useFrame((_, delta) => easing.dampC(materials.lambert1.color, state.color, 0.25, delta))
 
   return (
     <group>
