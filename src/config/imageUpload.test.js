@@ -5,6 +5,7 @@ import { defaultShirtEditing } from './shirtEditing.js'
 import {
     createUploadSequence,
     decalAfterUpload,
+    fileAfterInputChange,
     imageFileError,
     selectedUploadFile,
     uploadFileLabel,
@@ -61,6 +62,33 @@ test('invalid, empty, and corrupt uploads keep the previous design', () => {
     assert.equal(decalAfterUpload(current, 'full', ''), current)
     assert.equal(current.color, editing.color)
     assert.equal(current.logoDecal, 'data:image/png;base64,good')
+})
+
+test('a file selection is retained when the input later resets', () => {
+    const current = new File([pngBytes], 'mark.png', { type: 'image/png' })
+    const selected = fileAfterInputChange(null, { 0: current, length: 1 })
+    const afterReset = fileAfterInputChange(selected, { length: 0 })
+    const repeated = new File([pngBytes], 'mark.png', { type: 'image/png' })
+    const afterRepeat = fileAfterInputChange(afterReset, { 0: repeated, length: 1 })
+
+    assert.equal(selected, current)
+    assert.equal(afterReset, current)
+    assert.equal(uploadFileLabel(afterReset), 'mark.png')
+    assert.equal(afterRepeat, repeated)
+    assert.notEqual(afterRepeat, current)
+    assert.equal(fileAfterInputChange(current, undefined), current)
+})
+
+test('an invalid file is rejected and an input reset keeps that selection', () => {
+    const retained = new File([pngBytes], 'mark.png', { type: 'image/png' })
+    const text = new File(['hello'], 'notes.txt', { type: 'text/plain' })
+    const afterText = fileAfterInputChange(retained, { 0: text, length: 1 })
+    const afterEmpty = fileAfterInputChange(afterText, { length: 0 })
+
+    assert.equal(uploadFileLabel(afterText), 'notes.txt')
+    assert.equal(imageFileError(afterText), uploadMessages.unsupported)
+    assert.equal(afterEmpty, text)
+    assert.equal(imageFileError(new File([], 'empty.png', { type: 'image/png' })), uploadMessages.empty)
 })
 
 test('an empty file selection does not crash the file label', () => {

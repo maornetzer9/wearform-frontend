@@ -10,6 +10,11 @@ export function selectedUploadFile(fileList) {
     return file instanceof Blob ? file : null
 }
 
+// An empty change is what a file-input reset emits. Keep the file already stored.
+export function fileAfterInputChange(currentFile, fileList) {
+    return selectedUploadFile(fileList) ?? currentFile ?? null
+}
+
 export function uploadFileLabel(file) {
     if (file instanceof Blob && file.name) return file.name
     return 'No file selected'

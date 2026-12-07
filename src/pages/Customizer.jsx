@@ -9,6 +9,7 @@ import { reader } from '../config/helpers';
 import {
     createUploadSequence,
     decalAfterUpload,
+    fileAfterInputChange,
     imageFileError,
     loadUploadImage,
     selectedUploadFile,
@@ -276,10 +277,13 @@ const Customizer = () => {
     }
 
     const onFileChange = (event) => {
-        const nextFile = selectedUploadFile(event.target.files)
-        event.target.value = ''
-        setFile(nextFile)
+        const input = event.currentTarget
+        const nextFile = selectedUploadFile(input.files)
+        if (!nextFile) return
+
+        setFile(fileAfterInputChange(file, input.files))
         setUploadError('')
+        input.value = ''
     }
 
 

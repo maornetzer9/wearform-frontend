@@ -5,7 +5,7 @@ const FilePicker = ({ file, error, onFileChange, readFile }) => {
     return (
         <>
             <div className="flex-1 flex flex-col">
-                <label className="filepicker-label" htmlFor="file-upload">
+                <label className="filepicker-label">
                     Upload File
                     <input
                         type="file"
@@ -13,6 +13,7 @@ const FilePicker = ({ file, error, onFileChange, readFile }) => {
                         className="filepicker-input"
                         accept="image/png,image/jpeg,image/webp,image/*"
                         onChange={onFileChange}
+                        onInput={onFileChange}
                     />
                 </label>
 
